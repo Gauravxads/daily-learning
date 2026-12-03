@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily Learning</title>
-<meta name="description" content="10 videos with quizzes, a work lesson, a career lesson and today's news. New every morning.">
+<meta name="description" content="10 videos with quizzes, a work lesson, a career lesson and today's news. Weekly timetable, Monday to Saturday.">
 <meta property="og:title" content="Daily Learning">
-<meta property="og:description" content="10 videos with quizzes, two lessons and today's news. New every morning.">
+<meta property="og:description" content="10 videos with quizzes, two lessons and today's news. Weekly timetable, Monday to Saturday.">
 <meta property="og:image" content="thumb.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e5484d'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,7 @@
   --bg:#ffffff; --card:#ffffff; --ink:#222222; --muted:#6a6a6a; --line:#ebebeb;
   --accent:#e5484d; --accent-ink:#ffffff; --sun:#e5484d; --good:#008a05; --bad:#c13515;
   --chip:#f7f7f7; --shadow:0 6px 20px rgba(0,0,0,.08); --shadow-h:0 10px 28px rgba(0,0,0,.14);
-  --c-meta:#ffe1e4; --c-google:#e3efff; --c-ai:#efe6ff; --c-career:#fff1d6; --c-ink:#222222;
+  --c-meta:#ffe1e4; --c-google:#e3efff; --c-ai:#efe6ff; --c-career:#fff1d6; --c-seo:#e0f5e6; --c-content:#ddf4f4; --c-ink:#222222;
   --f-display:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-body:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -25,12 +25,12 @@
   --bg:#121212; --card:#1c1c1c; --ink:#f2f2f2; --muted:#a8a8a8; --line:#2e2e2e;
   --accent:#ff6b70; --accent-ink:#1a0a0b; --sun:#ff6b70; --good:#4fd15a; --bad:#ff7a5c; --chip:#242424;
   --shadow:0 6px 20px rgba(0,0,0,.5); --shadow-h:0 10px 28px rgba(0,0,0,.65);
-  --c-meta:#3a2226; --c-google:#1f2a3a; --c-ai:#2b2340; --c-career:#3a2f1c; --c-ink:#f2f2f2; color-scheme:dark}}
+  --c-meta:#3a2226; --c-google:#1f2a3a; --c-ai:#2b2340; --c-career:#3a2f1c; --c-seo:#1c3224; --c-content:#183232; --c-ink:#f2f2f2; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#121212; --card:#1c1c1c; --ink:#f2f2f2; --muted:#a8a8a8; --line:#2e2e2e;
   --accent:#ff6b70; --accent-ink:#1a0a0b; --sun:#ff6b70; --good:#4fd15a; --bad:#ff7a5c; --chip:#242424;
   --shadow:0 6px 20px rgba(0,0,0,.5); --shadow-h:0 10px 28px rgba(0,0,0,.65);
-  --c-meta:#3a2226; --c-google:#1f2a3a; --c-ai:#2b2340; --c-career:#3a2f1c; --c-ink:#f2f2f2; color-scheme:dark}
+  --c-meta:#3a2226; --c-google:#1f2a3a; --c-ai:#2b2340; --c-career:#3a2f1c; --c-seo:#1c3224; --c-content:#183232; --c-ink:#f2f2f2; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);
@@ -64,7 +64,7 @@ a.cover:hover .play{transform:scale(1.08)}
 .cover .lbl{position:absolute;left:16px;bottom:12px}
 .cover .big{font:800 2.6rem/1 var(--f-display);letter-spacing:-.03em}
 .cover .lbl{font-weight:700;font-size:.8rem;background:var(--card);color:var(--ink);padding:4px 10px;border-radius:999px;box-shadow:var(--shadow)}
-.a-meta{background:var(--c-meta)} .a-google{background:var(--c-google)} .a-ai{background:var(--c-ai)} .a-career{background:var(--c-career)}
+.a-meta{background:var(--c-meta)} .a-google{background:var(--c-google)} .a-ai{background:var(--c-ai)} .a-career{background:var(--c-career)} .a-seo{background:var(--c-seo)} .a-content{background:var(--c-content)}
 .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .num{display:none}
 .vt{font-weight:700;margin:0;min-width:0;flex:1;font-size:1rem;line-height:1.35}
@@ -101,6 +101,26 @@ textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:
 .days{display:flex;gap:5px;flex-wrap:wrap}
 .day{width:22px;height:22px;border-radius:6px;background:var(--chip);border:1px solid var(--line)}
 .day.on{background:var(--accent);border-color:var(--accent)}
+
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{position:relative;border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;background:var(--card);min-width:0}
+.wd b{display:block;font:800 .82rem var(--f-display)}
+.wd span{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.wd.today{border:2px solid var(--ink);box-shadow:var(--shadow);padding:7px 1px}
+.wd.fun span{color:var(--accent)}
+.wd .tick{position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--good);color:#fff;font:800 .68rem/18px var(--f-body);display:none}
+.wd.done .tick{display:block}
+.todaycard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;box-shadow:var(--shadow)}
+.todaycard .kick{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.todaycard h2{margin:0;font-size:1.4rem;line-height:1.2}
+.todaycard p{margin:0}
+.bar{height:10px;background:var(--chip);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .3s}
+.bar.full i{background:var(--good)}
+.counts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.88rem;font-variant-numeric:tabular-nums}
+.badge{justify-self:start;background:color-mix(in srgb,var(--good) 14%,var(--card));color:var(--good);border:1px solid var(--good);font-weight:700;font-size:.85rem;padding:4px 12px;border-radius:999px}
+.day.fun{background:transparent;border-style:dashed}
+@media (max-width:480px){.wd span{font-size:.62rem}.wd b{font-size:.76rem}}
 @media (max-width:480px){.stats{grid-template-columns:1fr 1fr}h1{font-size:1.5rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -122,6 +142,9 @@ textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:
   </nav>
 
   <section id="v-today">
+    <div class="week" id="week" aria-label="This week's timetable"></div>
+    <div class="todaycard" id="todaycard"></div>
+    <div id="weekly-out"></div>
     <p class="note" id="today-note">Loading today's picks…</p>
     <div id="videos" style="display:grid;gap:12px"></div>
   </section>
@@ -146,7 +169,7 @@ textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:
       <div class="stat"><b id="s-quiz">–</b><span>average quiz score</span></div>
       <div class="stat"><b id="s-lessons">0</b><span>lessons done</span></div>
     </div>
-    <div class="card"><h2>Last 30 days</h2><div class="days" id="days"></div><p class="note">A filled square is a day you watched a video or finished a lesson.</p></div>
+    <div class="card"><h2>Last 30 days</h2><div class="days" id="days"></div><p class="note">A filled square is a day you watched a video or finished a lesson. Dashed squares are Sundays, your fun day.</p></div>
   </section>
 </div>
 
@@ -156,6 +179,20 @@ const TZ = "Asia/Kolkata";
 const today = new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prettyDate = d => new Date(d+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
 document.getElementById("date").textContent = prettyDate(today);
+
+// ---------- weekly timetable (Sunday is the fun day: no learning, never breaks the streak) ----------
+const PLAN = {
+  1:{name:"Monday", s:"Meta ads", short:"Meta"},
+  2:{name:"Tuesday", s:"Google Ads", short:"Google"},
+  3:{name:"Wednesday", s:"SEO", short:"SEO"},
+  4:{name:"Thursday", s:"AI tools for marketing", short:"AI tools"},
+  5:{name:"Friday", s:"Content and social media", short:"Content"},
+  6:{name:"Saturday", s:"Career and growth", short:"Career", test:true},
+  0:{name:"Sunday", s:"Fun day", short:"Fun day", fun:true}
+};
+const dow = k => new Date(k+"T12:00:00Z").getUTCDay();
+const addDays = (k,n) => { const d = new Date(k+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const isFun = k => dow(k) === 0;
 
 
 function h(tag, attrs, ...kids){
@@ -187,14 +224,87 @@ try { const s = JSON.parse(localStorage.getItem(KEY)||"null"); if (s && s.days) 
 let dayDoc = null;
 
 const dayP = d => (progress.days[d] ||= {watched:[], quizzes:{}, lessons:{}});
-function saveProgress(){ try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch {} }
+function saveProgress(){ try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch {} renderToday(); }
 function streak(){
-  let n = 0; const d = new Date(today+"T12:00:00");
-  const active = k => { const p = progress.days[k]; return p && (p.watched.length || Object.keys(p.lessons).length || Object.keys(p.quizzes).length); };
-  const key = () => d.toISOString().slice(0,10);
-  if (!active(key())) d.setDate(d.getDate()-1);
-  while (active(key())) { n++; d.setDate(d.getDate()-1); }
+  const active = k => { const p = progress.days[k]; return p && ((p.watched||[]).length || Object.keys(p.lessons||{}).length || Object.keys(p.quizzes||{}).length || p.weekly); };
+  let n = 0, k = today;
+  if (isFun(k) || !active(k)) k = addDays(k,-1);
+  for (let guard = 0; guard < 4000; guard++){
+    if (isFun(k)){ k = addDays(k,-1); continue; }   // Sundays are skipped, never break the streak
+    if (!active(k)) break;
+    n++; k = addDays(k,-1);
+  }
   return n;
+}
+function dayCounts(k){
+  const p = progress.days[k] || {};
+  return { watched:(p.watched||[]).length, quizzes:Object.keys(p.quizzes||{}).length, target:p.target||0, weekly:p.weekly||null };
+}
+function dayDone(k){
+  if (isFun(k)) return false;
+  const c = dayCounts(k);
+  return c.target > 0 && c.watched >= c.target && c.quizzes >= c.target && (!PLAN[dow(k)].test || !!c.weekly);
+}
+function shownVideos(){
+  const LANGS = {en:1, hi:1};
+  return dayDoc && Array.isArray(dayDoc.videos) ? dayDoc.videos.filter(v => LANGS[String(v.lang||"").toLowerCase()]) : [];
+}
+function renderToday(){
+  const week = document.getElementById("week"), card = document.getElementById("todaycard");
+  if (!week || !card) return;
+  const plan = PLAN[dow(today)];
+  if (!plan.fun){
+    const n = shownVideos().length;
+    if (n && dayP(today).target !== n){ dayP(today).target = n; try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch {} }
+  }
+  week.replaceChildren();
+  const monday = addDays(today, -((dow(today)+6)%7));
+  for (let i = 0; i < 7; i++){
+    const k = addDays(monday,i), pl = PLAN[dow(k)];
+    week.append(h("div",{class:"wd"+(k===today?" today":"")+(pl.fun?" fun":"")+(dayDone(k)?" done":""), title:pl.name+": "+pl.s+(dayDone(k)?" (done)":"")},
+      h("b",{}, pl.name.slice(0,3)), h("span",{}, pl.short), h("i",{class:"tick","aria-hidden":"true"},"✓")));
+  }
+  if (plan.fun){
+    card.replaceChildren(
+      h("span",{class:"kick"},"Sunday"),
+      h("h2",{},"Fun day. No learning today."),
+      h("p",{class:"why"},"No videos and no targets. Your streak is safe. Monday is Meta ads."));
+    return;
+  }
+  const c = dayCounts(today), t = c.target || shownVideos().length || 10;
+  const units = 2*t + (plan.test ? 1 : 0);
+  const doneUnits = Math.min(c.watched,t) + Math.min(c.quizzes,t) + (plan.test && c.weekly ? 1 : 0);
+  const pct = Math.round(100*doneUnits/units);
+  const kids = [
+    h("span",{class:"kick"}, plan.name+"'s subject"),
+    h("h2",{}, plan.s),
+    h("p",{class:"why"}, plan.test ? `Finish ${t} videos and their quizzes, then the weekly test.` : `Finish ${t} videos and their quizzes today.`),
+    h("div",{class:"bar"+(pct>=100?" full":""), role:"progressbar", "aria-valuemin":0, "aria-valuemax":100, "aria-valuenow":pct}, h("i",{style:`width:${pct}%`})),
+    h("div",{class:"counts"}, h("span",{}, `${Math.min(c.watched,t)} of ${t} watched`), h("span",{}, `${Math.min(c.quizzes,t)} of ${t} quizzes`), plan.test ? h("span",{}, c.weekly ? `Weekly test ${c.weekly.score}/${c.weekly.total}` : "Weekly test to do") : null)
+  ];
+  if (plan.test) kids.push(h("div",{class:"btns"}, h("button",{class:"btn"+(c.weekly?" ghost":""), type:"button", on:{click: weeklyTest}}, c.weekly ? "Retake weekly test" : "Start weekly test")));
+  if (pct >= 100) kids.push(h("span",{class:"badge"},"Done for today"));
+  card.replaceChildren(...kids);
+}
+async function weeklyTest(){
+  const out = document.getElementById("weekly-out");
+  out.replaceChildren(h("p",{class:"note"},"Loading this week's questions…"));
+  const monday = addDays(today, -((dow(today)+6)%7));
+  const pool = [];
+  for (let i = 0; i < 6; i++){
+    const k = addDays(monday,i);
+    try {
+      const r = await fetch(`data/${k}.json`, {cache:"no-store"}); if (!r.ok) continue;
+      const d = await r.json();
+      for (const v of (d.videos||[])) (v.quiz||[]).forEach(q => pool.push(q));
+      for (const L of Object.values(d.lessons||{})) (L.quiz||[]).forEach(q => pool.push(q));
+    } catch {}
+  }
+  if (!pool.length){ out.replaceChildren(h("p",{class:"note"},"Couldn't load this week's questions. Try again in a bit.")); return; }
+  for (let i = pool.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [pool[i],pool[j]] = [pool[j],pool[i]]; }
+  const qs = pool.slice(0,10);
+  out.replaceChildren(h("article",{class:"card"}, h("h2",{},"Weekly test"), h("p",{class:"why"},`${qs.length} questions from this week's videos and lessons.`),
+    quizBlock(qs, (r,t) => { dayP(today).weekly = {score:r,total:t}; saveProgress(); refreshStreak(); })));
 }
 function refreshStreak(){ document.getElementById("streak").textContent = streak(); }
 
@@ -230,13 +340,14 @@ function quizBlock(questions, onFinish){
 function renderVideos(){
   const list = document.getElementById("videos"); list.replaceChildren();
   const note = document.getElementById("today-note");
+  if (isFun(today)){ note.textContent = ""; note.hidden = true; return; }
   if (!dayDoc || !Array.isArray(dayDoc.videos) || !dayDoc.videos.length){
-    note.textContent = "No picks yet. 10 new videos and fresh news here every morning.";
+    note.textContent = "No picks yet. Say \"refresh learning\" to get today's videos.";
     return;
   }
   note.textContent = dayDoc.date === today
     ? "Today's picks, all in English or Hindi. Watch one, then tap Quiz me to check what stuck."
-    : `Today's picks aren't in yet, so here are the ones from ${prettyDate(dayDoc.date)}.`;
+    : `Today's picks aren't in yet, so here are the ones from ${prettyDate(dayDoc.date)}. Say "refresh learning" for ${PLAN[dow(today)].s}.`;
   const p = dayP(today);
   const LANGS = {en:"English", hi:"Hindi"};   // hard rule: only English or Hindi videos are shown
   dayDoc.videos.filter(v => LANGS[String(v.lang||"").toLowerCase()]).forEach((v,i) => {
@@ -259,7 +370,7 @@ function renderVideos(){
     }}}, "Mark watched");
     setStatus();
     const a = String(v.area||"").toLowerCase();
-    const cls = a.includes("meta") ? "a-meta" : a.includes("google") ? "a-google" : a.includes("ai") ? "a-ai" : "a-career";
+    const cls = a.includes("meta") ? "a-meta" : a.includes("google") ? "a-google" : a.includes("seo") ? "a-seo" : (a.includes("content")||a.includes("social")) ? "a-content" : a.includes("ai") ? "a-ai" : "a-career";
     list.append(h("article",{class:"card video"},
       (url ? (x => h("a",{class:"cover "+cls, href:url, target:"_blank", rel:"noopener", "aria-label":"Watch "+String(v.title||"video")}, ...x)) : (x => h("div",{class:"cover "+cls}, ...x)))([
         h("span",{class:"big"}, String(i+1).padStart(2,"0")),
@@ -329,19 +440,18 @@ function renderProgress(){
   document.getElementById("s-quiz").textContent = tot ? Math.round(100*sc/tot)+"%" : "–";
   document.getElementById("s-lessons").textContent = les;
   const days = document.getElementById("days"); days.replaceChildren();
-  const d = new Date(today+"T12:00:00"); d.setDate(d.getDate()-29);
   for (let i=0;i<30;i++){
-    const k = d.toISOString().slice(0,10), p = progress.days[k];
+    const k = addDays(today, i-29), p = progress.days[k];
     const on = p && ((p.watched||[]).length || Object.keys(p.lessons||{}).length);
-    days.append(h("div",{class:"day"+(on?" on":""), title:k}));
-    d.setDate(d.getDate()+1);
+    days.append(h("div",{class:"day"+(on?" on":"")+(isFun(k)&&!on?" fun":""), title:k+(isFun(k)?" (fun day)":"")}));
   }
 }
 
 // ---------- boot ----------
 refreshStreak();
+renderToday();
 fetch("data/latest.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
-  dayDoc = d; renderVideos(); renderNews();
+  dayDoc = d; renderVideos(); renderNews(); renderToday();
 }).catch(() => { document.getElementById("today-note").textContent = "Couldn't load today's picks. Check your connection and reopen the page."; });
 })();
 </script>
