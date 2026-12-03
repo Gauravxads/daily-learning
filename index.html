@@ -109,6 +109,10 @@ textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:
 .wd span{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .wd.today{border:2px solid var(--ink);box-shadow:var(--shadow);padding:7px 1px}
 .wd.fun span{color:var(--accent)}
+button.wd{font:inherit;color:inherit;cursor:pointer;width:100%}
+.wd.sel{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.wd.sel span,.wd.sel.fun span{color:inherit;opacity:.85}
+.preview{display:inline-block;justify-self:start;font:700 .72rem var(--f-body);letter-spacing:.04em;text-transform:uppercase;border:1px dashed var(--ink);border-radius:999px;padding:3px 10px}
 .wd .tick{position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--good);color:#fff;font:800 .68rem/18px var(--f-body);display:none}
 .wd.done .tick{display:block}
 .todaycard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;box-shadow:var(--shadow)}
@@ -223,7 +227,19 @@ for (const t of tabs) document.getElementById("tab-"+t).addEventListener("click"
 const KEY = "daily-learning-progress";
 let progress = { days:{} };   // days[date] = {watched:[], quizzes:{}, lessons:{}}
 try { const s = JSON.parse(localStorage.getItem(KEY)||"null"); if (s && s.days) progress = s; } catch {}
-let dayDoc = null;
+let dayDoc = null;     // today's set
+let weekDoc = null;    // data/week-<monday>.json: every day of this week
+let latestDoc = null;
+let viewDay = today;   // the day the week strip has selected; only today saves progress
+const MONDAY = addDays(today, -((dow(today)+6)%7));
+function docFor(k){
+  if (k === today && dayDoc) return dayDoc;
+  const w = weekDoc && weekDoc.days && weekDoc.days[k];
+  if (w && Array.isArray(w.videos) && w.videos.length) return {date:k, videos:w.videos, subject:w.subject};
+  if (latestDoc && latestDoc.date === k) return latestDoc;
+  return null;
+}
+function pickDay(k){ viewDay = k; renderToday(); renderVideos(); }
 
 const dayP = d => (progress.days[d] ||= {watched:[], quizzes:{}, lessons:{}});
 function saveProgress(){ try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch {} renderToday(); }
@@ -263,8 +279,20 @@ function renderToday(){
   const monday = addDays(today, -((dow(today)+6)%7));
   for (let i = 0; i < 7; i++){
     const k = addDays(monday,i), pl = PLAN[dow(k)];
-    week.append(h("div",{class:"wd"+(k===today?" today":"")+(pl.fun?" fun":"")+(dayDone(k)?" done":""), title:pl.name+": "+pl.s+(dayDone(k)?" (done)":"")},
+    week.append(h("button",{type:"button", class:"wd"+(k===today?" today":"")+(k===viewDay?" sel":"")+(pl.fun?" fun":"")+(dayDone(k)?" done":""), "aria-pressed":k===viewDay?"true":"false", title:pl.name+": "+pl.s+(dayDone(k)?" (done)":""), on:{click:() => pickDay(k)}},
       h("b",{}, pl.name.slice(0,3)), h("span",{}, pl.short), h("i",{class:"tick","aria-hidden":"true"},"✓")));
+  }
+  if (viewDay !== today){
+    const vp = PLAN[dow(viewDay)], d = docFor(viewDay), n = d ? d.videos.length : 0;
+    const back = h("div",{class:"btns"}, h("button",{class:"btn ghost", type:"button", on:{click:() => pickDay(today)}}, "Back to today"));
+    card.replaceChildren(
+      h("span",{class:"preview"}, (viewDay < today ? "Looking back: " : "Preview: ")+vp.name),
+      h("h2",{}, vp.fun ? "Fun day. No learning." : vp.s),
+      h("p",{class:"why"}, vp.fun ? "No videos and no targets on Sundays. Your streak is safe."
+        : n ? `${n} videos planned${vp.test?", plus the weekly test":""}. Just a look: nothing here counts toward today.`
+        : `Not picked yet. Say "refresh learning" to fill the week.`),
+      back);
+    return;
   }
   if (plan.fun){
     card.replaceChildren(
@@ -296,8 +324,8 @@ async function weeklyTest(){
   for (let i = 0; i < 6; i++){
     const k = addDays(monday,i);
     try {
-      const r = await fetch(`data/${k}.json`, {cache:"no-store"}); if (!r.ok) continue;
-      const d = await r.json();
+      let d = weekDoc && weekDoc.days && weekDoc.days[k];
+      if (!d || !Array.isArray(d.videos) || !d.videos.length){ const r = await fetch(`data/${k}.json`, {cache:"no-store"}); if (!r.ok) continue; d = await r.json(); }
       for (const v of (d.videos||[])) (v.quiz||[]).forEach(q => pool.push(q));
       for (const L of Object.values(d.lessons||{})) (L.quiz||[]).forEach(q => pool.push(q));
     } catch {}
@@ -342,6 +370,8 @@ function quizBlock(questions, onFinish){
 function renderVideos(){
   const list = document.getElementById("videos"); list.replaceChildren();
   const note = document.getElementById("today-note");
+  if (viewDay !== today) return renderPreview(list, note);
+  note.hidden = false;
   if (isFun(today)){ note.textContent = ""; note.hidden = true; return; }
   if (!dayDoc || !Array.isArray(dayDoc.videos) || !dayDoc.videos.length){
     note.textContent = "No picks yet. Say \"refresh learning\" to get today's videos.";
@@ -388,13 +418,44 @@ function renderVideos(){
   });
 }
 
+function areaClass(v){
+  const a = String(v.area||"").toLowerCase();
+  return a.includes("meta") ? "a-meta" : a.includes("google") ? "a-google" : a.includes("seo") ? "a-seo" : (a.includes("content")||a.includes("social")) ? "a-content" : a.includes("ai") ? "a-ai" : "a-career";
+}
+// A look at another day of the week. Quizzes can be tried, but nothing is saved and the streak is untouched.
+function renderPreview(list, note){
+  const vp = PLAN[dow(viewDay)], d = docFor(viewDay);
+  note.hidden = false;
+  if (vp.fun){ note.textContent = "Sunday is your fun day. Nothing to watch."; return; }
+  if (!d){ note.textContent = `${vp.name}'s videos aren't picked yet.`; return; }
+  note.textContent = `${vp.name}'s ${vp.s} videos. Preview only: quizzes here don't save, so do them again on the day.`;
+  const LANGS = {en:"English", hi:"Hindi"};
+  d.videos.filter(v => LANGS[String(v.lang||"").toLowerCase()]).forEach((v,i) => {
+    const url = safeUrl(v.url), out = h("div");
+    const quiz = Array.isArray(v.quiz) ? v.quiz : [];
+    list.append(h("article",{class:"card video"},
+      (url ? (x => h("a",{class:"cover "+areaClass(v), href:url, target:"_blank", rel:"noopener", "aria-label":"Watch "+String(v.title||"video")}, ...x)) : (x => h("div",{class:"cover "+areaClass(v)}, ...x)))([
+        h("span",{class:"big"}, String(i+1).padStart(2,"0")),
+        h("span",{class:"play", "aria-hidden":"true"}),
+        h("span",{class:"ctitle"}, String(v.title||"")),
+        h("span",{class:"lbl"}, String(v.area||"") + " · " + LANGS[String(v.lang).toLowerCase()])]),
+      h("div",{class:"body"},
+        v.why ? h("p",{class:"why"}, String(v.why)) : null,
+        h("div",{class:"btns"},
+          url ? h("a",{class:"btn", href:url, target:"_blank", rel:"noopener"}, "Watch") : null,
+          quiz.length ? h("button",{class:"btn ghost", type:"button", on:{click:() => out.replaceChildren(quizBlock(quiz, () => {}))}}, `Try quiz (${quiz.length})`) : null),
+        out)));
+  });
+}
+
 // ---------- news ----------
 function renderNews(){
   const box = document.getElementById("news"); box.replaceChildren();
   const note = document.getElementById("news-note");
   const items = dayDoc && Array.isArray(dayDoc.news) ? dayDoc.news : [];
   if (!items.length){ note.textContent = "No news yet today. It lands here each morning."; return; }
-  note.textContent = dayDoc.date === today ? "What changed in AI, ads and India, picked for you today." : `From ${prettyDate(dayDoc.date)}.`;
+  const nd = (latestDoc||dayDoc).date;
+  note.textContent = nd === today ? "What changed in AI, ads and India, picked for you today." : `From ${prettyDate(nd)}.`;
   const groups = {};
   for (const n of items) (groups[n.area||"Other"] ||= []).push(n);
   for (const [area, list] of Object.entries(groups)){
@@ -452,9 +513,16 @@ function renderProgress(){
 // ---------- boot ----------
 refreshStreak();
 renderToday();
-fetch("data/latest.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
-  dayDoc = d; renderVideos(); renderNews(); renderToday();
-}).catch(() => { document.getElementById("today-note").textContent = "Couldn't load today's picks. Check your connection and reopen the page."; });
+const getJSON = u => fetch(u, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
+Promise.all([getJSON("data/latest.json"), getJSON(`data/week-${MONDAY}.json`)]).then(([d, w]) => {
+  latestDoc = d; weekDoc = w && w.days ? w : null;
+  const wt = weekDoc && weekDoc.days[today];
+  if (d && d.date === today) dayDoc = d;
+  else if (wt && Array.isArray(wt.videos) && wt.videos.length) dayDoc = Object.assign({}, d||{}, {date:today, videos:wt.videos, subject:wt.subject});
+  else dayDoc = d;
+  if (!dayDoc){ document.getElementById("today-note").textContent = "Couldn't load today's picks. Check your connection and reopen the page."; renderToday(); return; }
+  renderVideos(); renderNews(); renderToday();
+});
 })();
 </script>
 </body>
