@@ -104,6 +104,10 @@ textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:
 .day.on{background:var(--accent);border-color:var(--accent)}
 
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.weeknav b{font:800 .9rem var(--f-display);text-align:center;flex:1}
+.weeknav button{font:800 1.1rem/1 var(--f-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:36px;cursor:pointer}
+.weeknav button:disabled{opacity:.35;cursor:default}
 .wd{position:relative;border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;background:var(--card);min-width:0}
 .wd b{display:block;font:800 .82rem var(--f-display)}
 .wd span{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
@@ -147,7 +151,8 @@ button.wd{font:inherit;color:inherit;cursor:pointer;width:100%}
   </nav>
 
   <section id="v-today">
-    <div class="week" id="week" aria-label="This week's timetable"></div>
+    <div class="weeknav" id="weeknav"><button type="button" id="wk-prev" aria-label="Previous week">&lsaquo;</button><b id="wk-label">This week</b><button type="button" id="wk-next" aria-label="Next week">&rsaquo;</button></div>
+    <div class="week" id="week" aria-label="Week timetable"></div>
     <div class="todaycard" id="todaycard"></div>
     <div id="weekly-out"></div>
     <p class="note" id="today-note">Loading today's picks…</p>
@@ -232,9 +237,24 @@ let weekDoc = null;    // data/week-<monday>.json: every day of this week
 let latestDoc = null;
 let viewDay = today;   // the day the week strip has selected; only today saves progress
 const MONDAY = addDays(today, -((dow(today)+6)%7));
+const weekOf = k => addDays(k, -((dow(k)+6)%7));
+const FIRST_WEEK = "2026-11-30", LAST_WEEK = addDays(MONDAY, 7*8);
+const weekDocs = {};   // monday -> week file (or null if there isn't one)
+let viewWeek = MONDAY; // the week the strip is showing
+function loadWeek(m){
+  if (m in weekDocs) return Promise.resolve(weekDocs[m]);
+  return getJSON(`data/week-${m}.json`).then(w => (weekDocs[m] = w && w.days ? w : null));
+}
+function pickWeek(step){
+  const m = addDays(viewWeek, 7*step);
+  if (m < FIRST_WEEK || m > LAST_WEEK) return;
+  viewWeek = m; viewDay = m === MONDAY ? today : m;
+  renderToday(); renderVideos();
+  loadWeek(m).then(() => { if (viewWeek === m){ renderToday(); renderVideos(); } });
+}
 function docFor(k){
   if (k === today && dayDoc) return dayDoc;
-  const w = weekDoc && weekDoc.days && weekDoc.days[k];
+  const wd = weekDocs[weekOf(k)], w = wd && wd.days && wd.days[k];
   if (w && Array.isArray(w.videos) && w.videos.length) return {date:k, videos:w.videos, subject:w.subject};
   if (latestDoc && latestDoc.date === k) return latestDoc;
   return null;
@@ -276,21 +296,26 @@ function renderToday(){
     if (n && dayP(today).target !== n){ dayP(today).target = n; try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch {} }
   }
   week.replaceChildren();
-  const monday = addDays(today, -((dow(today)+6)%7));
+  const monday = viewWeek;
+  const fmt = k => new Date(k+"T12:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"UTC"});
+  const lab = document.getElementById("wk-label"), pv = document.getElementById("wk-prev"), nx = document.getElementById("wk-next");
+  if (lab) lab.textContent = (monday === MONDAY ? "This week · " : monday === addDays(MONDAY,7) ? "Next week · " : monday === addDays(MONDAY,-7) ? "Last week · " : "") + fmt(monday) + " to " + fmt(addDays(monday,5));
+  if (pv) pv.disabled = addDays(monday,-7) < FIRST_WEEK;
+  if (nx) nx.disabled = addDays(monday,7) > LAST_WEEK;
   for (let i = 0; i < 7; i++){
     const k = addDays(monday,i), pl = PLAN[dow(k)];
-    week.append(h("button",{type:"button", class:"wd"+(k===today?" today":"")+(k===viewDay?" sel":"")+(pl.fun?" fun":"")+(dayDone(k)?" done":""), "aria-pressed":k===viewDay?"true":"false", title:pl.name+": "+pl.s+(dayDone(k)?" (done)":""), on:{click:() => pickDay(k)}},
-      h("b",{}, pl.name.slice(0,3)), h("span",{}, pl.short), h("i",{class:"tick","aria-hidden":"true"},"✓")));
+    week.append(h("button",{type:"button", class:"wd"+(k===today?" today":"")+(k===viewDay?" sel":"")+(pl.fun?" fun":"")+(dayDone(k)?" done":""), "aria-pressed":k===viewDay?"true":"false", title:pl.name+" "+fmt(k)+": "+pl.s+(dayDone(k)?" (done)":""), on:{click:() => pickDay(k)}},
+      h("b",{}, pl.name.slice(0,3)), h("span",{}, k.slice(8).replace(/^0/,"")+" · "+pl.short), h("i",{class:"tick","aria-hidden":"true"},"✓")));
   }
   if (viewDay !== today){
-    const vp = PLAN[dow(viewDay)], d = docFor(viewDay), n = d ? d.videos.length : 0;
-    const back = h("div",{class:"btns"}, h("button",{class:"btn ghost", type:"button", on:{click:() => pickDay(today)}}, "Back to today"));
+    const vp = PLAN[dow(viewDay)], d = docFor(viewDay), n = d ? d.videos.length : 0, loading = !(weekOf(viewDay) in weekDocs) && weekOf(viewDay) !== MONDAY;
+    const back = h("div",{class:"btns"}, h("button",{class:"btn ghost", type:"button", on:{click:() => { viewWeek = MONDAY; pickDay(today); }}}, "Back to today"));
     card.replaceChildren(
-      h("span",{class:"preview"}, (viewDay < today ? "Looking back: " : "Preview: ")+vp.name),
+      h("span",{class:"preview"}, (viewDay < today ? "Looking back: " : "Preview: ")+vp.name+", "+new Date(viewDay+"T12:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"UTC"})),
       h("h2",{}, vp.fun ? "Fun day. No learning." : vp.s),
       h("p",{class:"why"}, vp.fun ? "No videos and no targets on Sundays. Your streak is safe."
         : n ? `${n} videos planned${vp.test?", plus the weekly test":""}. Just a look: nothing here counts toward today.`
-        : `Not picked yet. Say "refresh learning" to fill the week.`),
+        : loading ? "Loading…" : `Not picked yet. Say "refresh learning" to fill the week.`),
       back);
     return;
   }
@@ -515,7 +540,10 @@ refreshStreak();
 renderToday();
 const getJSON = u => fetch(u, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
 Promise.all([getJSON("data/latest.json"), getJSON(`data/week-${MONDAY}.json`)]).then(([d, w]) => {
-  latestDoc = d; weekDoc = w && w.days ? w : null;
+  latestDoc = d; weekDoc = w && w.days ? w : null; weekDocs[MONDAY] = weekDoc;
+  document.getElementById("wk-prev").addEventListener("click", () => pickWeek(-1));
+  document.getElementById("wk-next").addEventListener("click", () => pickWeek(1));
+  loadWeek(addDays(MONDAY,7));
   const wt = weekDoc && weekDoc.days[today];
   if (d && d.date === today) dayDoc = d;
   else if (wt && Array.isArray(wt.videos) && wt.videos.length) dayDoc = Object.assign({}, d||{}, {date:today, videos:wt.videos, subject:wt.subject});
