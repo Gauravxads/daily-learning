@@ -48,6 +48,7 @@ nav button{font:600 .9rem var(--f-body);border:1px solid var(--line);background:
 nav button:hover{border-color:var(--ink)}
 nav button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
 section{display:grid;gap:16px}
 #videos{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .note{color:var(--muted);font-size:.92rem;margin:0}
@@ -214,6 +215,7 @@ function show(name){
     document.getElementById("v-"+t).hidden = t!==name;
   }
   if (name === "progress") renderProgress();
+  const nav = document.querySelector("nav"); if (window.scrollY > nav.offsetTop) window.scrollTo({top: nav.offsetTop});
 }
 for (const t of tabs) document.getElementById("tab-"+t).addEventListener("click", () => show(t));
 
